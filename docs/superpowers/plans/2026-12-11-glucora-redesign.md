@@ -88,7 +88,7 @@
 - [ ] **Step 2: Tests fallidos**
   `glucoseTargets.test.ts` con asserts:
   - `normalizeTargets({})` → DEFAULT_TARGETS.
-  - `normalizeTargets({ fastingMin: 5, fastingMax: 999, afterMealMax: NaN })` → `{80, 250, 180}` tras clamp y fallback de NaN.
+  - `normalizeTargets({ fastingMin: 5, fastingMax: 999, afterMealMax: NaN })` → `{40, 250, 180}` tras clamp y fallback de NaN.
   - `normalizeTargets({ fastingMin: 140, fastingMax: 100 })` → `fastingMin < fastingMax`.
   - `classifyGlucose(53, DEFAULT_TARGETS, 'fasting')` → `'critical-low'`.
   - `classifyGlucose(79, DEFAULT_TARGETS, 'fasting')` → `'low'`.

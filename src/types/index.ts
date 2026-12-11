@@ -248,9 +248,58 @@ export interface Medication {
   dosage: string; // ej: "500 mg", "10 ml"
   frequencyHours: number; // cada X horas
   startTime: string; // hora primera dosis, formato HH:mm
+  /** Opcional: 'fixed' usa `times`; ausente significa intervalo (datos viejos). */
+  scheduleMode?: 'interval' | 'fixed';
+  /** Horarios concretos HH:mm (máx. 6). */
+  times?: string[];
   notes?: string;
   enabled: boolean;
   createdAt: string;
+}
+
+function parseClockTime(value: string): { hours: number; minutes: number } | null {
+  const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(value);
+  if (!match) return null;
+  return { hours: Number(match[1]), minutes: Number(match[2]) };
+}
+
+/** Próximas dosis (por horarios fijos o cada X horas), en orden cronológico. */
+export function getUpcomingDoses(
+  medication: Medication,
+  count = 7,
+  fromDate: Date = new Date(),
+): Date[] {
+  const limit = fromDate.getTime();
+  const result: Date[] = [];
+
+  if (medication.scheduleMode === 'fixed' && Array.isArray(medication.times) && medication.times.length > 0) {
+    const valid = medication.times
+      .map(parseClockTime)
+      .filter((value): value is { hours: number; minutes: number } => value !== null);
+    const daysNeeded = Math.ceil(count / Math.max(1, valid.length)) + 1;
+
+    for (let offset = 0; offset <= daysNeeded && result.length < count; offset += 1) {
+      for (const time of valid) {
+        const dose = new Date(fromDate);
+        dose.setDate(dose.getDate() + offset);
+        dose.setHours(time.hours, time.minutes, 0, 0);
+        if (dose.getTime() > limit) result.push(dose);
+      }
+    }
+    return result.sort((a, b) => a.getTime() - b.getTime()).slice(0, count);
+  }
+
+  const first = parseClockTime(medication.startTime);
+  if (!first || !Number.isFinite(medication.frequencyHours) || medication.frequencyHours <= 0) return [];
+
+  const dose = new Date(fromDate);
+  dose.setHours(first.hours, first.minutes, 0, 0);
+  while (dose.getTime() <= limit) dose.setHours(dose.getHours() + medication.frequencyHours);
+  for (let i = 0; i < count; i += 1) {
+    result.push(new Date(dose));
+    dose.setHours(dose.getHours() + medication.frequencyHours);
+  }
+  return result;
 }
 
 export function getNextDoseTime(medication: Medication, fromDate: Date = new Date()): Date {

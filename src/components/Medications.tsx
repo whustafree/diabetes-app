@@ -2,8 +2,9 @@ import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { Pill, PlusCircle, Trash2, Save, Clock, Bell, BellOff, Activity, Timer, AlertTriangle, ChevronDown, ChevronUp, Cloud, CloudOff, RefreshCw } from 'lucide-react';
 import PullToRefresh from './PullToRefresh';
 import type { Medication } from '../types';
-import { getNextDoseTime, formatDoseTime, getTimeUntilNextDose } from '../types';
+import { getNextDoseTime, formatDoseTime, getTimeUntilNextDose, getUpcomingDoses } from '../types';
 import { generateId } from '../utils/helpers';
+import { alarmsHandledByOS, requestMedicationAlarmPermission, scheduleMedicationAlarms } from '../utils/medicationAlarms';
 import { useAuth } from '../contexts/AuthContext';
 import {
  saveMedicationsToCloud,
@@ -111,6 +112,8 @@ export default function Medications() {
  const [newFrequency, setNewFrequency] = useState('8');
  const [newStartTime, setNewStartTime] = useState('08:00');
  const [newNotes, setNewNotes] = useState('');
+ const [newScheduleMode, setNewScheduleMode] = useState<'interval' | 'fixed'>('interval');
+ const [newTimes, setNewTimes] = useState<string[]>(['08:00', '20:00']);
 
  // Load from cloud on mount if user is logged in
  useEffect(() => {
@@ -126,6 +129,7 @@ export default function Medications() {
  const { medications: merged, fromCloud } = mergeMedications(local, cloudData);
  setMedications(merged);
  saveMedications(merged);
+ void scheduleMedicationAlarms(merged);
  setCloudStatus('online');
  setCloudInitDone(true);
 
@@ -158,9 +162,23 @@ export default function Medications() {
  };
  }, [medications, user, firebaseReady, cloudInitDone]);
 
- // Alarm check interval
+ // Permisos y programación de alarmas del sistema
  useEffect(() => {
- requestNotificationPermission();
+ void requestMedicationAlarmPermission().then(setNotificationGranted);
+ void scheduleMedicationAlarms(loadMedications());
+ }, []);
+
+ // Reprogramar al volver a la app (pueden haber pasado días)
+ useEffect(() => {
+ const reschedule = () => {
+ if (document.visibilityState === 'visible') void scheduleMedicationAlarms(loadMedications());
+ };
+ document.addEventListener('visibilitychange', reschedule);
+ window.addEventListener('focus', reschedule);
+ return () => {
+ document.removeEventListener('visibilitychange', reschedule);
+ window.removeEventListener('focus', reschedule);
+ };
  }, []);
 
  // Force re-render to update next dose times
@@ -174,6 +192,8 @@ export default function Medications() {
 
  // Check for due medications and show notifications
  const checkAlarms = useCallback(() => {
+ // En Android ya lo hace el sistema; este chequeo es solo fallback web.
+ if (alarmsHandledByOS()) return;
  const now = new Date();
  const enabledMeds = medications.filter(m => m.enabled);
  const dueGroups = groupDueMedications(enabledMeds, 2); // 2-minute window
@@ -190,7 +210,7 @@ export default function Medications() {
  const med = group.meds[0];
  const notif = new Notification(`💊 ${med.name}`, {
  body: `Toma ${med.dosage} — ${med.notes || 'Medicamento programado'}`,
- icon: '/vite.svg',
+ icon: '/icon-192x192.png',
  tag: `med-${med.id}-${groupId}`,
  });
  playAlarmSound();
@@ -234,17 +254,22 @@ export default function Medications() {
  const updated = medications.map(m => m.id === id ? { ...m, enabled: !m.enabled } : m);
  setMedications(updated);
  saveMedications(updated);
+ void scheduleMedicationAlarms(updated);
  };
 
  const handleDelete = (id: string) => {
  const updated = medications.filter(m => m.id !== id);
  setMedications(updated);
  saveMedications(updated);
+ void scheduleMedicationAlarms(updated);
  if (expandedId === id) setExpandedId(null);
  };
 
  const handleAdd = () => {
- if (!newName.trim() || !newDosageValue.trim() || !newFrequency.trim()) return;
+ const validTimes = newTimes.filter(t => /^([01]\d|2[0-3]):[0-5]\d$/.test(t)).slice(0, 6);
+ if (!newName.trim() || !newDosageValue.trim()) return;
+ if (newScheduleMode === 'interval' && !newFrequency.trim()) return;
+ if (newScheduleMode === 'fixed' && validTimes.length === 0) return;
 
  const dosage = `${newDosageValue.trim()} ${newDosageUnit}`;
  const medication: Medication = {
@@ -252,7 +277,9 @@ export default function Medications() {
  name: newName.trim(),
  dosage,
  frequencyHours: Number(newFrequency),
- startTime: newStartTime,
+ startTime: newScheduleMode === 'fixed' ? (validTimes[0] || '08:00') : newStartTime,
+ scheduleMode: newScheduleMode,
+ times: newScheduleMode === 'fixed' ? validTimes : undefined,
  notes: newNotes.trim() || undefined,
  enabled: true,
  createdAt: new Date().toISOString(),
@@ -261,6 +288,7 @@ export default function Medications() {
  const updated = [...medications, medication];
  setMedications(updated);
  saveMedications(updated);
+ void scheduleMedicationAlarms(updated);
  resetForm();
  setIsAdding(false);
  };
@@ -272,11 +300,14 @@ export default function Medications() {
  setNewFrequency('8');
  setNewStartTime('08:00');
  setNewNotes('');
+ setNewScheduleMode('interval');
+ setNewTimes(['08:00', '20:00']);
  };
 
- const handlePermissionRequest = () => {
- requestNotificationPermission();
- setNotificationGranted('Notification' in window && Notification.permission === 'granted');
+ const handlePermissionRequest = async () => {
+ const granted = await requestMedicationAlarmPermission();
+ setNotificationGranted(granted);
+ if (granted) await scheduleMedicationAlarms(medications);
  };
 
  // Handle pull-to-refresh
@@ -475,7 +506,28 @@ export default function Medications() {
  </div>
  </div>
 
- {/* Frequency */}
+ {/* Schedule mode */}
+ <div>
+ <label className="block text-xs font-semibold text-gray-400 mb-2">¿Cómo lo tomás?</label>
+ <div className="flex gap-2">
+ {([['interval', 'Cada X horas'], ['fixed', 'Horarios fijos']] as const).map(([mode, label]) => (
+ <button
+ key={mode}
+ type="button"
+ onClick={() => setNewScheduleMode(mode)}
+ className={`flex-1 py-2.5 rounded-xl text-sm font-semibold transition ${
+ newScheduleMode === mode
+ ? 'bg-emerald-900/50 text-emerald-300 ring-1 ring-emerald-400'
+ : 'bg-gray-700 text-gray-400'
+ }`}
+ >
+ {label}
+ </button>
+ ))}
+ </div>
+ </div>
+
+ {newScheduleMode === 'interval' && (
  <div>
  <label className="block text-xs font-semibold text-gray-400 mb-1">Frecuencia</label>
  <div className="flex items-center gap-3">
@@ -505,8 +557,47 @@ export default function Medications() {
  </div>
  </div>
  </div>
+ )}
+
+ {newScheduleMode === 'fixed' && (
+ <div>
+ <label className="block text-xs font-semibold text-gray-400 mb-2">Horarios de cada toma</label>
+ <p className="text-[11px] text-gray-400 mb-2">La cantidad es la misma en cada horario: {newDosageValue || '—'} {newDosageUnit}</p>
+ <div className="space-y-2">
+ {newTimes.map((time, index) => (
+ <div key={index} className="flex items-center gap-2">
+ <input
+ type="time"
+ value={time}
+ onChange={e => setNewTimes(prev => prev.map((t, i) => i === index ? e.target.value : t))}
+ className="flex-1 px-4 py-2.5 rounded-xl bg-gray-700 text-white outline-none focus:ring-2 focus:ring-emerald-500"
+ />
+ {newTimes.length > 1 && (
+ <button
+ type="button"
+ onClick={() => setNewTimes(prev => prev.filter((_, i) => i !== index))}
+ className="px-3 py-2 rounded-xl bg-gray-700 text-red-400 text-xs font-semibold"
+ >
+ Quitar
+ </button>
+ )}
+ </div>
+ ))}
+ </div>
+ {newTimes.length < 6 && (
+ <button
+ type="button"
+ onClick={() => setNewTimes(prev => [...prev, '12:00'])}
+ className="mt-2 text-xs font-semibold text-emerald-400 hover:text-emerald-300"
+ >
+ + Agregar horario
+ </button>
+ )}
+ </div>
+ )}
 
  {/* Start Time */}
+ {(newScheduleMode === 'interval') && (
  <div>
  <label className="block text-xs font-semibold text-gray-400 mb-1">Hora de la primera dosis</label>
  <input
@@ -519,6 +610,7 @@ export default function Medications() {
  Las siguientes dosis se calcularán automáticamente cada {newFrequency} horas
  </p>
  </div>
+ )}
 
  {/* Notes */}
  <div>
@@ -534,7 +626,7 @@ export default function Medications() {
 
  <button
  onClick={handleAdd}
- disabled={!newName.trim() || !newDosageValue.trim() || !newFrequency.trim()}
+ disabled={!newName.trim() || !newDosageValue.trim() || (newScheduleMode === 'interval' ? !newFrequency.trim() : newTimes.filter(t => /^([01]\d|2[0-3]):[0-5]\d$/.test(t)).length === 0)}
  className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-emerald-500 to-teal-600 text-white py-3 rounded-xl font-semibold hover:from-emerald-600 hover:to-teal-700 disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-md active:scale-[0.98]"
  >
  <Save className="w-5 h-5"/>
@@ -600,6 +692,13 @@ export default function Medications() {
  </div>
 
  <div className="flex items-center gap-3 mt-1.5 text-xs text-gray-400">
+ {med.scheduleMode === 'fixed' && med.times?.length ? (
+ <span className="flex items-center gap-1">
+ <Clock className="w-3 h-3"/>
+ Horarios: {med.times.join(' · ')}
+ </span>
+ ) : (
+ <>
  <span className="flex items-center gap-1">
  <Clock className="w-3 h-3"/>
  Cada {med.frequencyHours}h
@@ -608,6 +707,8 @@ export default function Medications() {
  <Timer className="w-3 h-3"/>
  Inicio: {med.startTime}
  </span>
+ </>
+ )}
  </div>
 
  {/* Next dose info */}
@@ -630,6 +731,11 @@ export default function Medications() {
  </div>
  )}
 
+ {med.enabled && getUpcomingDoses(med, 2).length > 0 && (
+ <p className="text-[11px] text-gray-400 mt-1">
+ Próximas tomas: {getUpcomingDoses(med, 2).map(t => formatDoseTime(t)).join(' · ')}
+ </p>
+ )}
  {med.notes && (
  <p className="text-xs text-gray-400 text-gray-400 mt-1 italic">{med.notes}</p>
  )}

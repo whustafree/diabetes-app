@@ -56,3 +56,13 @@ Los registros viven en `localStorage` del dispositivo. Si configurás Firebase, 
 ## 🧱 Stack
 
 React 19 · TypeScript · Vite 6 · Tailwind CSS 3 · Recharts · Capacitor 8 · Firebase opcional · Vitest.
+
+## 💊 Medicamentos y alarmas
+
+Podés registrar cada medicamento con su **cantidad** (dosis y unidad) y elegir:
+- **Cada X horas** desde una hora de inicio, o
+- **Horarios fijos** (por ejemplo 08:00, 14:00 y 20:00, hasta 6 por día).
+
+La lista muestra las próximas tomas. Las alarmas usan las **notificaciones locales del sistema** en Android, así que suenan aunque la app esté cerrada; en navegador funcionan mientras la pestaña esté abierta. Al guardar, borrar o activar un medicamento se reprograman automáticamente.
+
+La app solo repite lo que vos cargaste: **no sugiere dosis ni horarios**. Ante dudas sobre tu tratamiento, consultá a un profesional de la salud.

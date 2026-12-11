@@ -3,15 +3,16 @@ import { useAuth } from '../contexts/AuthContext';
 import {
  User, Lock, Mail, LogOut, Trash2, AlertCircle, Eye, EyeOff,
  CheckCircle2, Loader2, AlertTriangle, History, Shield, Clock,
- Download, Bell
+ Download, Bell, Droplets
 } from 'lucide-react';
 import ConfirmModal from './ConfirmModal';
 import { getActivityLog, addActivity, clearActivityLog, ActivityEntry } from '../utils/activityLog';
 import { collectAllData, downloadJson, getExportStats } from '../utils/dataExport';
 import { generatePdfReport, downloadPdf } from '../utils/pdfExport';
 import { getNotifPreferences, setNotifPreference, setAllNotifPreferences, NOTIF_TYPES, type NotifType } from '../utils/notificationPreferences';
+import { DEFAULT_TARGETS, loadTargets, normalizeTargets, saveTargets } from '../utils/glucoseTargets';
 
-type SettingsTab = 'account' | 'security' | 'activity';
+type SettingsTab = 'account' | 'security' | 'activity' | 'health';
 
 // ─── Activity type meta ───
 const activityMeta: Record<string, { icon: string; color: string; label: string }> = {
@@ -57,6 +58,78 @@ function getSavedRole(): UserRole {
 function saveRole(role: UserRole) {
  localStorage.setItem(USER_ROLE_KEY, role);
  localStorage.setItem(ROLE_CHANGE_KEY, Date.now().toString());
+}
+
+function GlucoseTargetsPanel() {
+ const [targets, setTargets] = useState(() => loadTargets());
+ const [saved, setSaved] = useState(false);
+
+ const update = (key: keyof typeof targets, value: string) => {
+ const num = Number(value);
+ setSaved(false);
+ setTargets(prev => normalizeTargets({ ...prev, [key]: Number.isFinite(num) ? num : prev[key] }));
+ };
+
+ const handleSave = () => {
+ const finalTargets = normalizeTargets(targets);
+ saveTargets(finalTargets);
+ setTargets(finalTargets);
+ setSaved(true);
+ };
+
+ const handleReset = () => {
+ saveTargets(DEFAULT_TARGETS);
+ setTargets(DEFAULT_TARGETS);
+ setSaved(true);
+ };
+
+ return (
+ <>
+ <div className="bg-gray-800 rounded-2xl p-6 shadow-sm border border-gray-700">
+ <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
+ <Droplets className="w-5 h-5 text-blue-400"/>
+ Mis metas de glucosa
+ </h3>
+ <p className="text-sm text-gray-400 mb-5">
+ Valores por defecto: 80–130 mg/dL en ayuno y hasta 180 mg/dL tras las comidas.
+ Ajustalos según lo que acordaste con tu médico.
+ </p>
+ <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+ {([
+  ['fastingMin', 'Mínimo en ayuno'],
+  ['fastingMax', 'Máximo en ayuno'],
+  ['afterMealMax', 'Máximo post-comida'],
+ ] as const).map(([key, label]) => (
+ <label key={key} className="block">
+ <span className="text-xs text-gray-400 block mb-1">{label} (mg/dL)</span>
+ <input
+ type="number"
+ inputMode="numeric"
+ min={40}
+ max={400}
+ value={targets[key]}
+ onChange={e => update(key, e.target.value)}
+ className="w-full bg-gray-700 text-white rounded-xl px-3 py-2.5 outline-none focus:ring-2 focus:ring-blue-500"
+ />
+ </label>
+ ))}
+ </div>
+ <div className="flex gap-3 mt-5 flex-wrap">
+ <button onClick={handleSave} className="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold">
+ Guardar metas
+ </button>
+ <button onClick={handleReset} className="px-4 py-2.5 rounded-xl bg-gray-700 hover:bg-gray-600 text-white text-sm font-semibold">
+ Restablecer
+ </button>
+ {saved && <span className="self-center text-sm text-green-400">Guardado</span>}
+ </div>
+ </div>
+ <div className="bg-amber-900/20 border border-amber-700/50 rounded-2xl p-4 text-sm text-amber-200">
+ Glucora es una herramienta de registro personal. No diagnostica ni indica tratamientos.
+ Ante síntomas o valores inusuales, consultá a un profesional de la salud.
+ </div>
+ </>
+ );
 }
 
 export default function SettingsPage() {
@@ -270,6 +343,7 @@ export default function SettingsPage() {
  { id: 'account' as SettingsTab, label: 'Cuenta', icon: User },
  { id: 'security' as SettingsTab, label: 'Seguridad', icon: Lock },
  { id: 'activity' as SettingsTab, label: 'Actividad', icon: History },
+ { id: 'health' as SettingsTab, label: 'Salud', icon: Droplets },
  ].map(tab => {
  const Icon = tab.icon;
  const isActive = activeTab === tab.id;
@@ -818,6 +892,11 @@ export default function SettingsPage() {
  </p>
  </div>
  </ConfirmModal>
+
+ {/* ─── TAB: SALUD ─── */}
+ {activeTab === 'health' && (
+ <GlucoseTargetsPanel />
+ )}
  </div>
  );
 }

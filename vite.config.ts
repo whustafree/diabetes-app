@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
@@ -7,11 +8,11 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['vite.svg', 'favicon.ico', 'icon-192x192.png', 'icon-512x512.png'],
+      includeAssets: ['favicon.ico', 'icon-192x192.png', 'icon-512x512.png'],
       manifest: {
-        name: 'Diabetes Control - App de Monitoreo',
-        short_name: 'DiabetesCtrl',
-        description: 'App para monitoreo de glucosa, plan de comidas y dieta para diabéticos',
+        name: 'Glucora — Registro de glucosa y bienestar',
+        short_name: 'Glucora',
+        description: 'Registro personal de glucosa, comidas y bienestar. No sustituye la consulta médica.',
         theme_color: '#0f172a',
         background_color: '#0f172a',
         display: 'standalone',
@@ -100,4 +101,22 @@ export default defineConfig({
       },
     }),
   ],
+  test: {
+    include: ['src/**/*.test.ts'],
+  },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules/@firebase/firestore') || id.includes('node_modules/firebase/firestore')) return 'firestore';
+          if (id.includes('node_modules/@firebase/messaging') || id.includes('node_modules/firebase/messaging')) return 'fcm';
+          if (id.includes('node_modules/@firebase') || id.includes('node_modules/firebase')) return 'firebase';
+          if (id.includes('node_modules/recharts') || id.includes('node_modules/d3-') || id.includes('node_modules/victory-vendor')) return 'charts';
+          if (id.includes('node_modules/html2canvas')) return 'html2canvas';
+          if (id.includes('node_modules/jspdf')) return 'jspdf';
+          if (id.includes('node_modules/react-dom') || id.includes('node_modules/react/')) return 'react';
+        },
+      },
+    },
+  },
 });

@@ -1,0 +1,58 @@
+# 🩸 Glucora
+
+Registro personal de **glucosa, comidas, medicamentos y bienestar**, con informes en PDF y sincronización opcional con Firebase. Funciona como PWA instalable y como APK de Android (Capacitor).
+
+> ⚠️ **Glucora es una herramienta de registro personal.** No diagnostica, no indica tratamientos ni sustituye la consulta con un profesional de la salud. Ante síntomas o valores inusuales, consultá a tu médico.
+
+## ✨ Qué incluye
+
+- **Dashboard**: última glucosa, estado según tus metas, gráficos y resumen del día.
+- **Metas configurables**: valores de ayuno y post-comida en *Configuración → Salud* (por defecto 80–130 y ≤180 mg/dL).
+- **Registro de glucosa** con historial y filtros.
+- **Comidas y dieta**: planificador, registro de alimentos y cálculo de macros.
+- **Medicamentos y recordatorios**, con notificaciones.
+- **Informe PDF** para llevar a la consulta.
+- **Offline primero**: los datos se guardan en tu dispositivo; la sincronización es opcional.
+- **Modo demo**: se puede usar sin crear cuenta ni configurar Firebase.
+- **PWA + APK Android**.
+
+## 🚀 Inicio rápido
+
+```bash
+npm ci
+npm run dev
+```
+
+- Frontend: http://localhost:5173
+- Para sincronización con Firebase: copiá `server/.env.example` a `server/.env` y completá las variables (ver `.env.example` de la raíz). Sin esas variables la app funciona en modo local/demo.
+
+## 📜 Scripts
+
+| Comando | Descripción |
+|---|---|
+| `npm run dev` | Servidor de desarrollo (Vite) |
+| `npm run build` | Build de producción + service worker |
+| `npm test` | Tests unitarios (Vitest) |
+| `npm run preview` | Previsualizar el build |
+
+## 📱 APK de Android
+
+El workflow `.github/workflows/build-apk.yml` compila el frontend, sincroniza Capacitor y genera el APK debug en cada push a `main`. Para compilarlo localmente necesitás JDK 21 y Android SDK 36:
+
+```bash
+npm ci
+npm run build
+npx cap sync android
+cd android && ./gradlew assembleDebug
+```
+
+El APK queda en `android/app/build/outputs/apk/debug/app-debug.apk`.
+Identidad de la app: `com.glucora.app`, versión `1.1.0`.
+
+## 🔒 Privacidad
+
+Los registros viven en `localStorage` del dispositivo. Si configurás Firebase, se sincronizan con tu cuenta para recuperarlos en otros dispositivos. No se envían datos a ningún otro servicio. Podés exportar o borrar todo desde *Configuración*.
+
+## 🧱 Stack
+
+React 19 · TypeScript · Vite 6 · Tailwind CSS 3 · Recharts · Capacitor 8 · Firebase opcional · Vitest.

@@ -206,7 +206,7 @@ export default function Reminders() {
  // Send browser notification
  if ('Notification' in window && Notification.permission === 'granted') {
  const notif = new Notification(reminder.title, {
- body: reminder.description || 'Recordatorio de Diabetes Control',
+ body: reminder.description || 'Recordatorio de Glucora',
  icon: '/vite.svg',
  tag: reminder.id,
  });

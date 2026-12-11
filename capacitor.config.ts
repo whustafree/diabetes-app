@@ -1,8 +1,8 @@
 import { CapacitorConfig } from '@capacitor/cli'
 
 const config: CapacitorConfig = {
-  appId: 'com.diabetes.app',
-  appName: 'DiabetesApp',
+  appId: 'com.glucora.app',
+  appName: 'Glucora',
   webDir: 'dist',
   server: {
     androidScheme: 'https',

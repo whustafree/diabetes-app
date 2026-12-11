@@ -84,7 +84,7 @@ export default function LoginPage() {
  <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center shadow-lg shadow-blue-900/50">
  <Activity className="w-5 h-5 text-white"/>
  </div>
- <h1 className="text-base font-extrabold text-white">Diabetes Control</h1>
+ <h1 className="text-base font-extrabold text-white">Glucora</h1>
  </div>
 
  </div>

@@ -44,7 +44,7 @@ export async function generatePdfReport(
 
   doc.setTextColor(255, 255, 255);
   doc.setFontSize(24);
-  doc.text('Diabetes Control', margin, 35);
+  doc.text('Glucora', margin, 35);
   doc.setFontSize(14);
   doc.text('Reporte de Salud', margin, 48);
   doc.setFontSize(10);
@@ -52,6 +52,8 @@ export async function generatePdfReport(
     day: 'numeric', month: 'long', year: 'numeric',
     hour: '2-digit', minute: '2-digit'
   })}`, margin, 60);
+  doc.setFontSize(9);
+  doc.text('Registro personal. No sustituye la consulta con un profesional de la salud.', margin, 72);
 
   y = 100;
 
@@ -274,7 +276,7 @@ export async function generatePdfReport(
     doc.setFontSize(8);
     doc.setTextColor(180, 180, 180);
     doc.text(
-      `Diabetes Control - Página ${i} de ${pageCount}`,
+      `Glucora - Página ${i} de ${pageCount}`,
       pageWidth / 2,
       doc.internal.pageSize.getHeight() - 10,
       { align: 'center' }

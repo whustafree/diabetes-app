@@ -7,11 +7,11 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['vite.svg', 'favicon.ico', 'icon-192x192.png', 'icon-512x512.png'],
+      includeAssets: ['favicon.ico', 'icon-192x192.png', 'icon-512x512.png'],
       manifest: {
-        name: 'Diabetes Control - App de Monitoreo',
-        short_name: 'DiabetesCtrl',
-        description: 'App para monitoreo de glucosa, plan de comidas y dieta para diabéticos',
+        name: 'Glucora — Registro de glucosa y bienestar',
+        short_name: 'Glucora',
+        description: 'Registro personal de glucosa, comidas y bienestar. No sustituye la consulta médica.',
         theme_color: '#0f172a',
         background_color: '#0f172a',
         display: 'standalone',

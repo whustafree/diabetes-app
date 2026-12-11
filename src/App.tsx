@@ -209,7 +209,7 @@ export default function App() {
  <Activity className="w-5 h-5 text-white"/>
  </div>
  <div className="hidden sm:block">
- <h1 className="text-base font-extrabold text-white leading-tight">Diabetes Control</h1>
+ <h1 className="text-base font-extrabold text-white leading-tight">Glucora</h1>
  <p className="text-[10px] text-gray-400 text-gray-400 leading-tight">Salud y Bienestar</p>
  </div>
  </div>
@@ -647,7 +647,7 @@ function PWAInstallPrompt() {
  <Activity className="w-5 h-5 text-white"/>
  </div>
  <div className="flex-1 min-w-0">
- <p className="text-sm font-bold text-white">Instala Diabetes Control</p>
+ <p className="text-sm font-bold text-white">Instala Glucora</p>
  <p className="text-xs text-gray-400 mt-0.5">Agrega la app a tu pantalla de inicio</p>
  </div>
  <button

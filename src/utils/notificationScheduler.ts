@@ -88,7 +88,7 @@ export function initNotificationScheduler(): () => void {
       // Disparar notificación
       if ('Notification' in window && Notification.permission === 'granted') {
         new Notification(item.title, {
-          body: item.body || 'Recordatorio de Diabetes Control',
+          body: item.body || 'Recordatorio de Glucora',
           icon: '/vite.svg',
           tag: `scheduled-${item.id}`,
         });

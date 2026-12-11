@@ -15,13 +15,26 @@ import { History, LayoutDashboard, Activity, Cloud, CloudOff, RefreshCw, UserPlu
 import { useAuth } from '../contexts/AuthContext';
 import { saveGlucoseToCloud, loadGlucoseFromCloud, mergeGlucose } from '../utils/glucoseSync';
 import { calculateHealthScore, getWeeklyTrend } from '../utils/healthScore';
+import { classifyGlucose, loadTargets, type GlucoseStatus } from '../utils/glucoseTargets';
 import { TrendingUp, TrendingDown, Minus, BarChart3, Droplets } from 'lucide-react';
 
-type DashboardSection = 'dashboard' | 'profile' | 'meals' | 'diet' | 'medications' | 'reminders';
+type DashboardSection = 'dashboard' | 'profile' | 'meals' | 'diet' | 'medications' | 'reminders' | 'settings';
 
 interface DashboardProps {
  onNavigate?: (section: DashboardSection) => void;
 }
+
+const glucoseTone: Record<GlucoseStatus, {
+ bar: string; bg: string; text: string; dot: string; ping: string;
+ label: string; emoji: string; pulse: boolean;
+}> = {
+ 'critical-low': { bar: 'bg-blue-700', bg: 'bg-blue-600', text: 'text-blue-400', dot: 'bg-blue-500', ping: 'bg-blue-400', label: 'Muy bajo', emoji: '⚠️', pulse: true },
+ 'low': { bar: 'bg-blue-500', bg: 'bg-blue-500', text: 'text-blue-400', dot: 'bg-blue-500', ping: 'bg-blue-400', label: 'Bajo', emoji: '↓', pulse: true },
+ 'in-range': { bar: 'bg-green-500', bg: 'bg-green-500', text: 'text-green-500', dot: 'bg-green-500', ping: 'bg-green-400', label: 'En objetivo', emoji: '✓', pulse: false },
+ 'high': { bar: 'bg-orange-500', bg: 'bg-orange-500', text: 'text-orange-500', dot: 'bg-orange-500', ping: 'bg-orange-400', label: 'Alto', emoji: '↑', pulse: true },
+ 'very-high': { bar: 'bg-red-600', bg: 'bg-red-600', text: 'text-red-500', dot: 'bg-red-500', ping: 'bg-red-400', label: 'Muy alto', emoji: '⚠️', pulse: true },
+ 'unknown': { bar: 'bg-gray-500', bg: 'bg-gray-600', text: 'text-gray-400', dot: 'bg-gray-500', ping: 'bg-gray-400', label: 'Sin dato', emoji: '—', pulse: false },
+};
 
 export default function Dashboard({ onNavigate }: DashboardProps) {
  const { user, firebaseReady } = useAuth();
@@ -145,6 +158,9 @@ export default function Dashboard({ onNavigate }: DashboardProps) {
   }, [liveGlucose]);
 
   const liveStatus = liveGlucose !== null ? getGlucoseStatus(liveGlucose) : null;
+  const targets = useMemo(() => loadTargets(), []);
+  const glucoseState = liveGlucose !== null ? classifyGlucose(liveGlucose, targets, 'fasting') : 'unknown';
+  const tone = glucoseTone[glucoseState];
 
   // ─── Pull-to-refresh handler ───
   const handleRefresh = async () => {
@@ -179,70 +195,49 @@ export default function Dashboard({ onNavigate }: DashboardProps) {
     <PullToRefresh onRefresh={handleRefresh}>
     <div className="max-w-5xl mx-auto space-y-6">
  {/* ─── REAL-TIME GLUCOSE WIDGET ─── */}
- {entries.length > 0 && liveGlucose !== null && liveStatus && (
- <div className="card-enter bg-gray-800 rounded-2xl p-4 shadow-sm border border-gray-700 overflow-hidden relative">
- {/* Live indicator bar */}
- <div className={`absolute top-0 left-0 right-0 h-1 ${
- liveGlucose < 70 ? 'bg-blue-500' :
- liveGlucose <= 100 ? 'bg-green-500' :
- liveGlucose <= 140 ? 'bg-yellow-500' :
- liveGlucose <= 200 ? 'bg-orange-500' : 'bg-red-600'
- }`} />
+  {entries.length > 0 && liveGlucose !== null && liveStatus && (
+  <div className="card-enter bg-gray-800 rounded-2xl p-4 shadow-sm border border-gray-700 overflow-hidden relative">
+  <div className={`absolute top-0 left-0 right-0 h-1 ${tone.bar}`} />
 
- <div className="flex items-center justify-between">
- <div className="flex items-center gap-4">
- {/* Glow icon */}
- <div className={`relative ${liveGlucose < 70 ? 'pulse-glow' : ''}`}>
- <div className={`w-14 h-14 rounded-2xl flex items-center justify-center bg-opacity-20 ${
- liveGlucose < 70 ? 'bg-blue-500' :
- liveGlucose <= 100 ? 'bg-green-500' :
- liveGlucose <= 140 ? 'bg-yellow-500' :
- liveGlucose <= 200 ? 'bg-orange-500' : 'bg-red-600'
- }`}>
- <Droplets className={`w-7 h-7 ${
- liveGlucose < 70 ? 'text-blue-500' :
- liveGlucose <= 100 ? 'text-green-500' :
- liveGlucose <= 140 ? 'text-yellow-500' :
- liveGlucose <= 200 ? 'text-orange-500' : 'text-red-600'
- } ${liveGlucose < 70 || liveGlucose > 140 ? 'animate-pulse' : ''}`} />
- </div>
- </div>
+  <div className="flex items-center justify-between">
+  <div className="flex items-center gap-4">
+  <div className={`relative ${tone.pulse ? 'pulse-glow' : ''}`}>
+  <div className={`w-14 h-14 rounded-2xl flex items-center justify-center bg-opacity-20 ${tone.bg}`}>
+  <Droplets className={`w-7 h-7 ${tone.text} ${tone.pulse ? 'animate-pulse' : ''}`} />
+  </div>
+  </div>
 
- <div>
- <div className="flex items-center gap-2">
- <span className="relative flex h-2.5 w-2.5">
- <span className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${
- liveGlucose >= 70 && liveGlucose <= 140 ? 'bg-green-400' : 'bg-red-400'
- }`} />
- <span className={`relative inline-flex rounded-full h-2.5 w-2.5 ${
- liveGlucose >= 70 && liveGlucose <= 140 ? 'bg-green-500' : 'bg-red-500'
- }`} />
- </span>
- <span className="text-[10px] font-semibold text-gray-400 text-gray-400 uppercase tracking-wider">
- Glucosa en Vivo
- </span>
- </div>
- <div className="flex items-baseline gap-2 mt-1">
- <span className={`text-3xl font-extrabold count-up ${
- liveGlucose < 70 ? 'text-blue-500' :
- liveGlucose <= 100 ? 'text-green-500' :
- liveGlucose <= 140 ? 'text-yellow-500' :
- liveGlucose <= 200 ? 'text-orange-500' : 'text-red-600'
- }`}>
- {liveGlucose}
- </span>
- <span className="text-sm font-medium text-gray-400 text-gray-500">mg/dL</span>
- <span className={`text-xs font-semibold ml-1 ${
- liveGlucose < 70 ? 'text-blue-500' :
- liveGlucose <= 100 ? 'text-green-500' :
- liveGlucose <= 140 ? 'text-yellow-500' :
- liveGlucose <= 200 ? 'text-orange-500' : 'text-red-600'
- }`}>
- {liveStatus.emoji} {liveStatus.label}
- </span>
- </div>
- </div>
- </div>
+  <div>
+  <div className="flex items-center gap-2">
+  <span className="relative flex h-2.5 w-2.5">
+  <span className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${tone.ping}`} />
+  <span className={`relative inline-flex rounded-full h-2.5 w-2.5 ${tone.dot}`} />
+  </span>
+  <span className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider">
+  Glucosa en Vivo
+  </span>
+  </div>
+  <div className="flex items-baseline gap-2 mt-1">
+  <span className={`text-3xl font-extrabold count-up ${tone.text}`}>{liveGlucose}</span>
+  <span className="text-sm font-medium text-gray-400">mg/dL</span>
+  <span className={`text-xs font-semibold ml-1 ${tone.text}`}>
+  {tone.emoji} {tone.label}
+  </span>
+  </div>
+  <div className="flex items-center gap-2 mt-1.5 flex-wrap">
+  <span className="text-[11px] text-gray-400">
+  Objetivo: {targets.fastingMin}–{targets.fastingMax} mg/dL
+  </span>
+  <button
+  type="button"
+  onClick={() => onNavigate?.('settings')}
+  className="text-[11px] font-semibold text-blue-400 hover:text-blue-300 underline underline-offset-2"
+  >
+  Ajustar metas
+  </button>
+  </div>
+  </div>
+  </div>
 
  <div className="text-right flex-shrink-0">
  <div className="flex items-center gap-2">

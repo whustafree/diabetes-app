@@ -1,4 +1,4 @@
-package com.diabetes.app;
+package com.glucora.app;
 
 import com.getcapacitor.BridgeActivity;
 

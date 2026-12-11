@@ -66,3 +66,14 @@ Podés registrar cada medicamento con su **cantidad** (dosis y unidad) y elegir:
 La lista muestra las próximas tomas. Las alarmas usan las **notificaciones locales del sistema** en Android, así que suenan aunque la app esté cerrada; en navegador funcionan mientras la pestaña esté abierta. Al guardar, borrar o activar un medicamento se reprograman automáticamente.
 
 La app solo repite lo que vos cargaste: **no sugiere dosis ni horarios**. Ante dudas sobre tu tratamiento, consultá a un profesional de la salud.
+
+## ☁️ Sincronización con Firebase (opcional)
+
+Sin credenciales la app funciona en modo **Local**: los datos se guardan solo en el dispositivo y el cartel dice «Local». Para activar la nube:
+
+1. Creá un proyecto en [Firebase Console](https://console.firebase.google.com/) y habilitá **Authentication → Email/Password** y **Cloud Firestore**.
+2. En *Configuración del proyecto → Tus apps → Web*, copiá los seis valores de configuración.
+3. Agregalos como **GitHub Secrets** del repo (`Settings → Secrets → Actions`), con los nombres de `.env.example`: `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_STORAGE_BUCKET`, `VITE_FIREBASE_MESSAGING_SENDER_ID`, `VITE_FIREBASE_APP_ID` y opcionalmente `VITE_FIREBASE_VAPID_KEY`.
+4. El workflow `Build Android APK` ya inyecta esos valores en el build; al regenerar el APK vas a poder crear cuenta y el cartel dirá «Sincronizado».
+
+Para desarrollo local, copiá `.env.example` a `.env` y completá los valores antes de `npm run dev`.

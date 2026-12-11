@@ -4,6 +4,7 @@ import PullToRefresh from './PullToRefresh';
 import type { Medication } from '../types';
 import { getNextDoseTime, formatDoseTime, getTimeUntilNextDose, getUpcomingDoses } from '../types';
 import { generateId } from '../utils/helpers';
+import { alarmsHandledByOS, requestMedicationAlarmPermission, scheduleMedicationAlarms } from '../utils/medicationAlarms';
 import { useAuth } from '../contexts/AuthContext';
 import {
  saveMedicationsToCloud,
@@ -128,6 +129,7 @@ export default function Medications() {
  const { medications: merged, fromCloud } = mergeMedications(local, cloudData);
  setMedications(merged);
  saveMedications(merged);
+ void scheduleMedicationAlarms(merged);
  setCloudStatus('online');
  setCloudInitDone(true);
 
@@ -160,9 +162,23 @@ export default function Medications() {
  };
  }, [medications, user, firebaseReady, cloudInitDone]);
 
- // Alarm check interval
+ // Permisos y programación de alarmas del sistema
  useEffect(() => {
- requestNotificationPermission();
+ void requestMedicationAlarmPermission().then(setNotificationGranted);
+ void scheduleMedicationAlarms(loadMedications());
+ }, []);
+
+ // Reprogramar al volver a la app (pueden haber pasado días)
+ useEffect(() => {
+ const reschedule = () => {
+ if (document.visibilityState === 'visible') void scheduleMedicationAlarms(loadMedications());
+ };
+ document.addEventListener('visibilitychange', reschedule);
+ window.addEventListener('focus', reschedule);
+ return () => {
+ document.removeEventListener('visibilitychange', reschedule);
+ window.removeEventListener('focus', reschedule);
+ };
  }, []);
 
  // Force re-render to update next dose times
@@ -176,6 +192,8 @@ export default function Medications() {
 
  // Check for due medications and show notifications
  const checkAlarms = useCallback(() => {
+ // En Android ya lo hace el sistema; este chequeo es solo fallback web.
+ if (alarmsHandledByOS()) return;
  const now = new Date();
  const enabledMeds = medications.filter(m => m.enabled);
  const dueGroups = groupDueMedications(enabledMeds, 2); // 2-minute window
@@ -236,12 +254,14 @@ export default function Medications() {
  const updated = medications.map(m => m.id === id ? { ...m, enabled: !m.enabled } : m);
  setMedications(updated);
  saveMedications(updated);
+ void scheduleMedicationAlarms(updated);
  };
 
  const handleDelete = (id: string) => {
  const updated = medications.filter(m => m.id !== id);
  setMedications(updated);
  saveMedications(updated);
+ void scheduleMedicationAlarms(updated);
  if (expandedId === id) setExpandedId(null);
  };
 
@@ -268,6 +288,7 @@ export default function Medications() {
  const updated = [...medications, medication];
  setMedications(updated);
  saveMedications(updated);
+ void scheduleMedicationAlarms(updated);
  resetForm();
  setIsAdding(false);
  };
@@ -283,9 +304,10 @@ export default function Medications() {
  setNewTimes(['08:00', '20:00']);
  };
 
- const handlePermissionRequest = () => {
- requestNotificationPermission();
- setNotificationGranted('Notification' in window && Notification.permission === 'granted');
+ const handlePermissionRequest = async () => {
+ const granted = await requestMedicationAlarmPermission();
+ setNotificationGranted(granted);
+ if (granted) await scheduleMedicationAlarms(medications);
  };
 
  // Handle pull-to-refresh

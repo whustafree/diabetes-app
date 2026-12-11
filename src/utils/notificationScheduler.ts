@@ -89,7 +89,7 @@ export function initNotificationScheduler(): () => void {
       if ('Notification' in window && Notification.permission === 'granted') {
         new Notification(item.title, {
           body: item.body || 'Recordatorio de Glucora',
-          icon: '/vite.svg',
+          icon: '/icon-192x192.png',
           tag: `scheduled-${item.id}`,
         });
       }

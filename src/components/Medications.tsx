@@ -834,9 +834,9 @@ export default function Medications() {
  <div>
  <p className="text-sm font-semibold text-blue-300">¿Cómo funcionan las alarmas?</p>
  <p className="text-xs text-blue-400 mt-1">
- Las alarmas se verifican cada 30 segundos. Cuando varios medicamentos coinciden en la misma hora,
- recibirás una sola notificación combinada. Las notificaciones se muestran aunque la app esté en segundo plano
- (si está instalada como PWA). Mantén la app abierta o instalada para recibir las alarmas.
+ En Android las alarmas se programan en el sistema: suenan aunque la app esté cerrada, siempre que hayas
+ activado las notificaciones. En el navegador funcionan mientras la pestaña esté abierta.
+ La app no sugiere dosis: usa solo la cantidad y los horarios que cargaste.
  </p>
  </div>
  </div>

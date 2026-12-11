@@ -44,6 +44,12 @@ export default function Dashboard({ onNavigate }: DashboardProps) {
  const [activeTab, setActiveTab] = useState<'dashboard' | 'history'>('dashboard');
   const [cloudStatus, setCloudStatus] = useState<'idle' | 'syncing' | 'synced' | 'offline'>('idle');
   const [isInitialLoading, setIsInitialLoading] = useState(true);
+  useEffect(() => {
+    // Sin datos guardados el skeleton no tiene condición de salida: dejar de
+    // mostrarlo después de un instante para que aparezca el estado vacío.
+    const timer = setTimeout(() => setIsInitialLoading(false), 600);
+    return () => clearTimeout(timer);
+  }, []);
   const cloudInitDone = useRef(false);
   const syncTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 

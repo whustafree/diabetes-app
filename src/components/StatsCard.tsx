@@ -9,27 +9,28 @@ interface StatsCardProps {
 
 export default function StatsCard({ stats, lastValue }: StatsCardProps) {
  const status = getGlucoseStatus(lastValue);
+ const empty = stats.entries === 0 || !Number.isFinite(lastValue) || lastValue <= 0;
 
  const cards = [
  {
  label: 'Última Lectura',
- value: `${lastValue} mg/dL`,
- sub: status.label,
+ value: empty ? '—' : `${lastValue} mg/dL`,
+ sub: empty ? 'Sin registros' : status.label,
  icon: Activity,
  color: status.color,
  bg: 'bg-gray-700',
  },
  {
  label: 'Promedio (7 días)',
- value: `${stats.average} mg/dL`,
- sub: `${stats.entries} mediciones`,
+ value: empty ? '—' : `${stats.average} mg/dL`,
+ sub: empty ? 'Sin registros' : `${stats.entries} mediciones`,
  icon: TrendingDown,
  color: getGlucoseStatus(stats.average).color,
  bg: 'bg-gray-700',
  },
  {
  label: 'Mínimo',
- value: `${stats.min} mg/dL`,
+ value: empty ? '—' : `${stats.min} mg/dL`,
  sub: '',
  icon: TrendingDown,
  color: 'text-blue-500',
@@ -37,7 +38,7 @@ export default function StatsCard({ stats, lastValue }: StatsCardProps) {
  },
  {
  label: 'Máximo',
- value: `${stats.max} mg/dL`,
+ value: empty ? '—' : `${stats.max} mg/dL`,
  sub: '',
  icon: TrendingUp,
  color: 'text-orange-500',

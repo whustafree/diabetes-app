@@ -519,7 +519,7 @@ export default function Dashboard({ onNavigate }: DashboardProps) {
  {profile && assessment && (
  <div className="hidden sm:flex items-center gap-2 text-xs text-gray-400 text-gray-500">
  <Heart className="w-3.5 h-3.5 text-red-400"/>
- <span>Rango ideal: 70-100 mg/dL</span>
+ <span>Objetivo: {targets.fastingMin}–{targets.fastingMax} mg/dL</span>
  </div>
  )}
  </div>
